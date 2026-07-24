@@ -8,8 +8,20 @@ const canvas = document.getElementById("preview");
 const placeholder = document.getElementById("placeholder");
 const downloadBtn = document.getElementById("download");
 
-const controls = ["cell", "angle", "contrast", "grunge", "scale"].map((id) => document.getElementById(id));
+const controls = [
+  "cell",
+  "angle",
+  "contrast",
+  "blackpoint",
+  "grunge",
+  "scale",
+  "alpha-threshold",
+  "edge-erode",
+  "min-speck",
+  "shadow-bias",
+].map((id) => document.getElementById(id));
 const invertCheckbox = document.getElementById("invert");
+const bgTuning = document.getElementById("bg-tuning");
 
 let sourceCanvas = null; // original (or bg-removed) image, drawn to a canvas
 let resultCanvas = null;
@@ -23,6 +35,11 @@ function currentOpts() {
     grunge: Number(document.getElementById("grunge").value) / 100,
     scale: Number(document.getElementById("scale").value),
     invert: invertCheckbox.checked,
+    alphaThreshold: Number(document.getElementById("alpha-threshold").value),
+    edgeErode: Number(document.getElementById("edge-erode").value),
+    blackPoint: Number(document.getElementById("blackpoint").value),
+    minSpeckPct: Number(document.getElementById("min-speck").value),
+    shadowBias: Number(document.getElementById("shadow-bias").value),
   };
 }
 
@@ -32,6 +49,11 @@ function syncLabels() {
   document.getElementById("contrast-val").textContent = document.getElementById("contrast").value;
   document.getElementById("grunge-val").textContent = document.getElementById("grunge").value;
   document.getElementById("scale-val").textContent = document.getElementById("scale").value;
+  document.getElementById("alpha-threshold-val").textContent = document.getElementById("alpha-threshold").value;
+  document.getElementById("edge-erode-val").textContent = document.getElementById("edge-erode").value;
+  document.getElementById("blackpoint-val").textContent = document.getElementById("blackpoint").value;
+  document.getElementById("min-speck-val").textContent = document.getElementById("min-speck").value;
+  document.getElementById("shadow-bias-val").textContent = document.getElementById("shadow-bias").value;
 }
 
 function rerender() {
@@ -89,6 +111,7 @@ controls.forEach((el) => el.addEventListener("input", () => {
 }));
 invertCheckbox.addEventListener("change", rerender);
 removeBgCheckbox.addEventListener("change", () => {
+  bgTuning.classList.toggle("hidden", !removeBgCheckbox.checked);
   if (currentFile) handleFile(currentFile);
 });
 
