@@ -22,6 +22,8 @@ const controls = [
 ].map((id) => document.getElementById(id));
 const invertCheckbox = document.getElementById("invert");
 const bgTuning = document.getElementById("bg-tuning");
+const modeSelect = document.getElementById("mode");
+const halftoneControls = document.getElementById("halftone-controls");
 
 let sourceCanvas = null; // original (or bg-removed) image, drawn to a canvas
 let resultCanvas = null;
@@ -29,6 +31,7 @@ let currentFile = null;
 
 function currentOpts() {
   return {
+    mode: modeSelect.value,
     cell: Number(document.getElementById("cell").value),
     angle: Number(document.getElementById("angle").value),
     contrast: Number(document.getElementById("contrast").value),
@@ -113,6 +116,10 @@ invertCheckbox.addEventListener("change", rerender);
 removeBgCheckbox.addEventListener("change", () => {
   bgTuning.classList.toggle("hidden", !removeBgCheckbox.checked);
   if (currentFile) handleFile(currentFile);
+});
+modeSelect.addEventListener("change", () => {
+  halftoneControls.classList.toggle("hidden", modeSelect.value !== "halftone");
+  rerender();
 });
 
 downloadBtn.addEventListener("click", () => {
