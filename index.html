@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="black">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Punk Halftone — screenprint prep</title>
+  </head>
+  <body class="min-h-screen bg-base-300">
+    <div class="mx-auto max-w-6xl p-4 space-y-4">
+      <h1 class="text-3xl font-bold tracking-tight">Punk Halftone</h1>
+      <p class="text-sm opacity-70">
+        1-color halftone prep for screenprinting (white ink on black). Everything runs
+        in your browser — nothing uploaded anywhere.
+      </p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
+        <div class="card bg-base-100 shadow-md">
+          <div class="card-body gap-3">
+            <input id="file-input" type="file" accept="image/*" class="file-input file-input-sm w-full" />
+
+            <label class="label cursor-pointer justify-start gap-2">
+              <input id="remove-bg" type="checkbox" class="toggle toggle-sm" />
+              <span class="label-text">Remove background first</span>
+            </label>
+            <progress id="bg-progress" class="progress progress-primary hidden" value="0" max="100"></progress>
+
+            <div class="divider my-0"></div>
+
+            <label class="label" for="cell">Dot cell size: <span id="cell-val">10</span>px</label>
+            <input id="cell" type="range" min="3" max="40" value="10" class="range range-sm" />
+
+            <label class="label" for="angle">Screen angle: <span id="angle-val">45</span>°</label>
+            <input id="angle" type="range" min="0" max="90" value="45" class="range range-sm" />
+
+            <label class="label" for="contrast">Contrast cutoff: <span id="contrast-val">2</span>%</label>
+            <input id="contrast" type="range" min="0" max="20" value="2" class="range range-sm" />
+
+            <label class="label" for="grunge">Grunge: <span id="grunge-val">0</span></label>
+            <input id="grunge" type="range" min="0" max="100" value="0" class="range range-sm" />
+
+            <label class="label cursor-pointer justify-start gap-2">
+              <input id="invert" type="checkbox" class="toggle toggle-sm" />
+              <span class="label-text">Invert polarity (light areas = big dots)</span>
+            </label>
+
+            <div class="divider my-0"></div>
+
+            <label class="label" for="scale">Output scale: <span id="scale-val">1</span>x</label>
+            <input id="scale" type="range" min="1" max="4" value="1" class="range range-sm" />
+
+            <button id="download" class="btn btn-primary btn-sm" disabled>Download PNG</button>
+          </div>
+        </div>
+
+        <div class="card bg-base-100 shadow-md">
+          <div class="card-body items-center justify-center min-h-[400px]">
+            <div id="placeholder" class="opacity-50 text-sm">Pick an image to start</div>
+            <canvas id="preview" class="max-w-full h-auto hidden"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
