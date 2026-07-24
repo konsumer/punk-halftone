@@ -6,7 +6,7 @@
     <title>Punk Halftone</title>
   </head>
   <body class="min-h-screen bg-base-300">
-    <div class="mx-auto max-w-6xl p-4 space-y-4">
+    <div id="app-root" class="mx-auto max-w-6xl p-4 space-y-4">
       <div class="flex items-baseline justify-between">
         <h1 class="text-3xl font-bold tracking-tight">Punk Halftone</h1>
         <a href="./video.html" class="link link-hover text-sm">Video mode →</a>
@@ -108,7 +108,14 @@
             <label class="label" for="scale">Output scale: <span id="scale-val">1</span>x</label>
             <input id="scale" type="range" min="1" max="4" value="1" class="range range-sm" />
 
-            <button id="download" class="btn btn-primary btn-sm" disabled>Download PNG</button>
+            <div class="join w-full">
+              <button id="download" class="btn btn-primary btn-sm join-item flex-1" disabled>Download PNG</button>
+              <button id="print" class="btn btn-sm join-item flex-1" disabled>Print</button>
+            </div>
+            <div id="print-hint" class="text-xs opacity-60 hidden">
+              In the print dialog, set scale to "Actual size" / 100% (not "Fit to page") so it prints at the target
+              DPI.
+            </div>
           </div>
         </div>
 
@@ -120,6 +127,8 @@
         </div>
       </div>
     </div>
+
+    <div id="print-area"><img id="print-img" alt="" /></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

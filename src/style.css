@@ -2,3 +2,28 @@
 @plugin "daisyui" {
   themes: black --default;
 }
+
+#print-area {
+  display: none;
+}
+
+@media print {
+  /* display:none (not visibility:hidden) so the app's full-height layout
+     doesn't still reserve space and push the print output onto extra pages */
+  #app-root {
+    display: none !important;
+  }
+  /* the dark theme's bg-base-300 lives on <body>, outside #app-root, so it
+     survives the rule above and (if the printer has "background graphics"
+     on) prints as a solid dark page behind the image */
+  html,
+  body {
+    background: #fff !important;
+  }
+  #print-area {
+    display: block;
+  }
+  #print-area img {
+    image-rendering: pixelated;
+  }
+}

@@ -8,6 +8,9 @@ const bgProgress = document.getElementById("bg-progress");
 const canvas = document.getElementById("preview");
 const placeholder = document.getElementById("placeholder");
 const downloadBtn = document.getElementById("download");
+const printBtn = document.getElementById("print");
+const printHint = document.getElementById("print-hint");
+const printImg = document.getElementById("print-img");
 
 const controls = [
   "cell",
@@ -92,6 +95,8 @@ function rerender() {
   canvas.classList.remove("hidden");
   placeholder.classList.add("hidden");
   downloadBtn.disabled = false;
+  printBtn.disabled = false;
+  printHint.classList.remove("hidden");
 }
 
 async function loadImageToCanvas(file) {
@@ -156,6 +161,28 @@ downloadBtn.addEventListener("click", () => {
   a.download = "halftone.png";
   a.href = resultCanvas.toDataURL("image/png");
   a.click();
+});
+
+printBtn.addEventListener("click", () => {
+  if (!sourceCanvas) return;
+  // ink/fabric colors are for screenprint preview — paper printing always
+  // wants plain black marks on white, regardless of chosen colors
+  const printCanvas = renderHalftone(sourceCanvas, { ...currentOpts(), inkColor: "#000000", fabricColor: "#ffffff" });
+  // printCanvas is scale x oversampled vs. the source, at the same physical
+  // size — so the effective print resolution is dpi * scale, not just dpi
+  const dpi = Number(document.getElementById("dpi").value) * Number(document.getElementById("scale").value);
+  printImg.style.width = `${printCanvas.width / dpi}in`;
+  printImg.style.height = `${printCanvas.height / dpi}in`;
+  // window.print() must not fire until the new src has actually loaded, or
+  // the print snapshot races it and comes out blank. img.decode() is the
+  // "correct" API for this but can hang indefinitely on data: URIs in some
+  // Chrome versions, and rAF is throttled/paused in background tabs — the
+  // plain "load" event is the one thing that reliably fires either way.
+  // Clearing src first forces a fresh load event even if the new data URL
+  // happens to be identical to the last one printed.
+  printImg.onload = () => window.print();
+  printImg.src = "";
+  printImg.src = printCanvas.toDataURL("image/png");
 });
 
 syncLabels();
