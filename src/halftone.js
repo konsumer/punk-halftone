@@ -4,6 +4,11 @@
 // Dither modes (binary/bayer/floydsteinberg/atkinson) are ported from
 // https://github.com/konsumer/gif2oled/blob/main/src/dither.js
 
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
 function autocontrastLevels(gray, valid, cutoffPct) {
   const hist = new Array(256).fill(0);
   let validCount = 0;
@@ -360,6 +365,8 @@ function ditherBayer(ink, w, h) {
  * @param {number} [opts.blackPoint] - 0-100, crushes shadows/midtones toward black (levels black point, default 0)
  * @param {number} [opts.minSpeckPct] - 0-5, drops disconnected valid blobs smaller than this % of image area (default 0)
  * @param {number} [opts.shadowBias] - 0-100 percentile used per cell instead of the mean (used when shape isn't "none", default 50)
+ * @param {string} [opts.inkColor] - CSS hex color for ink pixels (default "#ffffff")
+ * @param {string} [opts.fabricColor] - CSS hex color for fabric/background pixels (default "#000000")
  * @returns {HTMLCanvasElement}
  */
 export function renderHalftone(sourceCanvas, opts) {
@@ -377,6 +384,8 @@ export function renderHalftone(sourceCanvas, opts) {
     blackPoint = 0,
     minSpeckPct = 0,
     shadowBias = 50,
+    inkColor = "#ffffff",
+    fabricColor = "#000000",
   } = opts;
   const w = sourceCanvas.width;
   const h = sourceCanvas.height;
@@ -440,6 +449,21 @@ export function renderHalftone(sourceCanvas, opts) {
       if (d[p] === 255 && Math.random() * 255 > cutoff) {
         d[p] = d[p + 1] = d[p + 2] = 0;
       }
+    }
+    ctx.putImageData(outData, 0, 0);
+  }
+
+  if (inkColor !== "#ffffff" || fabricColor !== "#000000") {
+    const [ir, ig, ib] = hexToRgb(inkColor);
+    const [fr, fg, fb] = hexToRgb(fabricColor);
+    const ctx = out.getContext("2d");
+    const outData = ctx.getImageData(0, 0, w, h);
+    const d = outData.data;
+    for (let p = 0; p < d.length; p += 4) {
+      const isInk = d[p] === 255;
+      d[p] = isInk ? ir : fr;
+      d[p + 1] = isInk ? ig : fg;
+      d[p + 2] = isInk ? ib : fb;
     }
     ctx.putImageData(outData, 0, 0);
   }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Punk Halftone — screenprint prep</title>
+    <title>Punk Halftone</title>
   </head>
   <body class="min-h-screen bg-base-300">
     <div class="mx-auto max-w-6xl p-4 space-y-4">
@@ -12,8 +12,7 @@
         <a href="./video.html" class="link link-hover text-sm">Video mode →</a>
       </div>
       <p class="text-sm opacity-70">
-        1-color halftone prep for screenprinting (white ink on black). Everything runs
-        in your browser — nothing uploaded anywhere.
+        1-color halftone prep for screenprinting. Everything runs in your browser: nothing uploaded anywhere.
       </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
@@ -92,6 +91,17 @@
               <input id="invert" type="checkbox" class="toggle toggle-sm" />
               <span class="label-text">Invert polarity (light areas = big dots)</span>
             </label>
+
+            <div class="flex gap-3">
+              <div class="flex-1">
+                <label class="label" for="ink-color">Ink</label>
+                <input id="ink-color" type="color" value="#ffffff" class="w-full h-8" />
+              </div>
+              <div class="flex-1">
+                <label class="label" for="fabric-color">Fabric</label>
+                <input id="fabric-color" type="color" value="#000000" class="w-full h-8" />
+              </div>
+            </div>
 
             <div class="divider my-0"></div>
 

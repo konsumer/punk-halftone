@@ -3,17 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Punk Halftone — video</title>
+    <title>Punk Halftone</title>
   </head>
   <body class="min-h-screen bg-base-300">
     <div class="mx-auto max-w-6xl p-4 space-y-4">
       <div class="flex items-baseline justify-between">
-        <h1 class="text-3xl font-bold tracking-tight">Punk Halftone — Video</h1>
+        <h1 class="text-3xl font-bold tracking-tight">Punk Halftone: Video</h1>
         <a href="./index.html" class="link link-hover text-sm">← Image mode</a>
       </div>
       <p class="text-sm opacity-70">
-        Realtime webcam or uploaded video, same halftone/dither pipeline as the image tool.
-        Everything runs in your browser — nothing uploaded anywhere.
+        Realtime webcam or uploaded video, same halftone/dither pipeline as the image tool. Everything runs in your browser: nothing uploaded anywhere.
       </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
@@ -25,6 +24,19 @@
             </div>
             <input id="file-input" type="file" accept="video/*" class="file-input file-input-sm w-full" />
             <div id="status" class="text-xs opacity-70">No source</div>
+
+            <div id="transport" class="hidden space-y-1">
+              <div class="join w-full">
+                <button id="play-pause" class="btn btn-sm join-item">Pause</button>
+                <input id="seek" type="range" min="0" max="1000" value="0" class="range range-sm join-item flex-1 self-center mx-2" />
+              </div>
+              <div id="time-display" class="text-xs opacity-70 text-right">0:00 / 0:00</div>
+            </div>
+
+            <div class="join w-full">
+              <button id="download-frame" class="btn btn-sm join-item flex-1" disabled>Download frame</button>
+              <button id="record-btn" class="btn btn-sm join-item flex-1" disabled>● Record</button>
+            </div>
 
             <div class="divider my-0"></div>
 
@@ -77,6 +89,17 @@
               <input id="invert" type="checkbox" class="toggle toggle-sm" />
               <span class="label-text">Invert polarity (light areas = big dots)</span>
             </label>
+
+            <div class="flex gap-3">
+              <div class="flex-1">
+                <label class="label" for="ink-color">Ink</label>
+                <input id="ink-color" type="color" value="#ffffff" class="w-full h-8" />
+              </div>
+              <div class="flex-1">
+                <label class="label" for="fabric-color">Fabric</label>
+                <input id="fabric-color" type="color" value="#000000" class="w-full h-8" />
+              </div>
+            </div>
           </div>
         </div>
 

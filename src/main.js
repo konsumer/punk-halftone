@@ -23,6 +23,8 @@ const controls = [
   "dpi",
 ].map((id) => document.getElementById(id));
 const invertCheckbox = document.getElementById("invert");
+const inkColorInput = document.getElementById("ink-color");
+const fabricColorInput = document.getElementById("fabric-color");
 const bgTuning = document.getElementById("bg-tuning");
 const shapeSelect = document.getElementById("shape");
 const ditherSelect = document.getElementById("dither");
@@ -51,6 +53,8 @@ function currentOpts() {
     blackPoint: Number(document.getElementById("blackpoint").value),
     minSpeckPct: Number(document.getElementById("min-speck").value),
     shadowBias: Number(document.getElementById("shadow-bias").value),
+    inkColor: inkColorInput.value,
+    fabricColor: fabricColorInput.value,
   };
 }
 
@@ -134,6 +138,8 @@ controls.forEach((el) => el.addEventListener("input", () => {
   rerender();
 }));
 invertCheckbox.addEventListener("change", rerender);
+inkColorInput.addEventListener("input", rerender);
+fabricColorInput.addEventListener("input", rerender);
 removeBgCheckbox.addEventListener("change", () => {
   bgTuning.classList.toggle("hidden", !removeBgCheckbox.checked);
   if (currentFile) handleFile(currentFile);
