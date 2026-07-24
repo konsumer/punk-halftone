@@ -135,7 +135,61 @@ function removeSmallComponents(valid, w, h, minSize) {
   return out;
 }
 
-function renderHalftoneDots(ink, valid, w, h, cell, angle, shadowBias) {
+// Draws one halftone mark in a local frame centered on the origin, already
+// rotated to the screen angle by the caller. `half` is cell/2, `level` is
+// 0-1 ink amount. Each shape saturates (touches its neighbors) at level=1.
+function drawShape(ctx, shape, half, level) {
+  if (level <= 0) return;
+  switch (shape) {
+    case "ellipse": {
+      const rx = half * level;
+      const ry = Math.min(half, half * level * 1.8);
+      if (rx < 0.5 && ry < 0.5) return;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    case "diamond": {
+      const d = half * level * 1.41;
+      if (d < 0.5) return;
+      ctx.beginPath();
+      ctx.moveTo(0, -d);
+      ctx.lineTo(d, 0);
+      ctx.lineTo(0, d);
+      ctx.lineTo(-d, 0);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    }
+    case "line": {
+      const thickness = half * 2 * level;
+      if (thickness < 0.5) return;
+      ctx.fillRect(-half, -thickness / 2, half * 2, thickness);
+      return;
+    }
+    case "cross": {
+      const thickness = half * 2 * level;
+      if (thickness < 0.5) return;
+      ctx.fillRect(-half, -thickness / 2, half * 2, thickness);
+      ctx.fillRect(-thickness / 2, -half, thickness, half * 2);
+      return;
+    }
+    default: {
+      // round
+      const r = half * level;
+      if (r < 0.5) return;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+// Rasterizes the halftone screen into a grayscale (not yet bilevel) mask so
+// the caller can choose how to binarize it: hard threshold, or dithered for
+// a gritty/anti-aliased dot edge.
+function renderHalftoneMask(ink, valid, w, h, cell, angle, shadowBias, shape) {
   const out = document.createElement("canvas");
   out.width = w;
   out.height = h;
@@ -163,7 +217,6 @@ function renderHalftoneDots(ink, valid, w, h, cell, angle, shadowBias) {
   const vMin = Math.min(...vs);
   const vMax = Math.max(...vs);
 
-  const maxRadius = cell / 2;
   const half = cell / 2;
   const cellHist = new Uint16Array(256);
 
@@ -209,24 +262,21 @@ function renderHalftoneDots(ink, valid, w, h, cell, angle, shadowBias) {
         }
       }
       const level = inkLevel / 255;
-      const r = maxRadius * level;
-      if (r < 0.5) continue;
+      if (level <= 0) continue;
 
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rad);
+      drawShape(ctx, shape, half, level);
+      ctx.restore();
     }
   }
 
   const outData = ctx.getImageData(0, 0, w, h);
   const d = outData.data;
-  for (let p = 0; p < d.length; p += 4) {
-    const v = d[p] > 127 ? 255 : 0;
-    d[p] = d[p + 1] = d[p + 2] = v;
-    d[p + 3] = 255;
-  }
-  ctx.putImageData(outData, 0, 0);
-  return out;
+  const mask = new Uint8ClampedArray(w * h);
+  for (let i = 0, p = 0; i < mask.length; i++, p += 4) mask[i] = d[p];
+  return mask;
 }
 
 function ditherBinary(ink, w, h) {
@@ -297,9 +347,10 @@ function ditherBayer(ink, w, h) {
 /**
  * @param {HTMLCanvasElement} sourceCanvas - source image (alpha channel used as validity mask)
  * @param {object} opts
- * @param {"halftone"|"binary"|"bayer"|"floydsteinberg"|"atkinson"} [opts.mode] - render mode (default "halftone")
- * @param {number} opts.cell - halftone cell size in px (halftone mode only)
- * @param {number} opts.angle - screen angle in degrees (halftone mode only)
+ * @param {"none"|"round"|"ellipse"|"diamond"|"line"|"cross"} [opts.shape] - halftone screen shape, "none" skips it (default "round")
+ * @param {"none"|"binary"|"bayer"|"floydsteinberg"|"atkinson"} [opts.dither] - dither algorithm, "none" is a hard 50% threshold (default "none")
+ * @param {number} opts.cell - halftone cell size in px (used when shape isn't "none")
+ * @param {number} opts.angle - screen angle in degrees (used when shape isn't "none")
  * @param {boolean} opts.invert - flip polarity
  * @param {number} opts.contrast - autocontrast cutoff percent
  * @param {number} opts.grunge - 0-1 distress amount
@@ -308,12 +359,13 @@ function ditherBayer(ink, w, h) {
  * @param {number} [opts.edgeErode] - px to shrink the alpha mask inward, cuts bg-removal fringe (default 0)
  * @param {number} [opts.blackPoint] - 0-100, crushes shadows/midtones toward black (levels black point, default 0)
  * @param {number} [opts.minSpeckPct] - 0-5, drops disconnected valid blobs smaller than this % of image area (default 0)
- * @param {number} [opts.shadowBias] - 0-100 percentile used per cell instead of the mean (halftone mode only, default 50)
+ * @param {number} [opts.shadowBias] - 0-100 percentile used per cell instead of the mean (used when shape isn't "none", default 50)
  * @returns {HTMLCanvasElement}
  */
 export function renderHalftone(sourceCanvas, opts) {
   const {
-    mode = "halftone",
+    shape = "round",
+    dither = "none",
     cell,
     angle,
     invert,
@@ -355,29 +407,29 @@ export function renderHalftone(sourceCanvas, opts) {
     ink[i] = invert ? v : 255 - v;
   }
 
-  let out;
-  if (mode === "halftone") {
-    out = renderHalftoneDots(ink, valid, w, h, cell, angle, shadowBias);
-  } else {
-    let bilevel;
-    if (mode === "bayer") bilevel = ditherBayer(ink, w, h);
-    else if (mode === "floydsteinberg") bilevel = ditherFloydSteinberg(ink, w, h);
-    else if (mode === "atkinson") bilevel = ditherAtkinson(ink, w, h);
-    else bilevel = ditherBinary(ink, w, h);
+  // shape "none" -> dither/threshold works straight off the per-pixel ink;
+  // otherwise it works off the rasterized halftone screen, so dithering
+  // textures the dot edges instead of producing a separate pattern
+  const mask = shape === "none" ? ink : renderHalftoneMask(ink, valid, w, h, cell, angle, shadowBias, shape);
 
-    out = document.createElement("canvas");
-    out.width = w;
-    out.height = h;
-    const ctx = out.getContext("2d");
-    const outData = ctx.createImageData(w, h);
-    const d = outData.data;
-    for (let i = 0, p = 0; i < bilevel.length; i++, p += 4) {
-      const v = valid[i] ? bilevel[i] : 0;
-      d[p] = d[p + 1] = d[p + 2] = v;
-      d[p + 3] = 255;
-    }
-    ctx.putImageData(outData, 0, 0);
+  let bilevel;
+  if (dither === "bayer") bilevel = ditherBayer(mask, w, h);
+  else if (dither === "floydsteinberg") bilevel = ditherFloydSteinberg(mask, w, h);
+  else if (dither === "atkinson") bilevel = ditherAtkinson(mask, w, h);
+  else bilevel = ditherBinary(mask, w, h);
+
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext("2d");
+  const outData = ctx.createImageData(w, h);
+  const d = outData.data;
+  for (let i = 0, p = 0; i < bilevel.length; i++, p += 4) {
+    const v = valid[i] ? bilevel[i] : 0;
+    d[p] = d[p + 1] = d[p + 2] = v;
+    d[p + 3] = 255;
   }
+  ctx.putImageData(outData, 0, 0);
 
   if (grunge > 0) {
     const ctx = out.getContext("2d");

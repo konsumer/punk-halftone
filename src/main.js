@@ -1,5 +1,6 @@
 import "./style.css";
 import { renderHalftone } from "./halftone.js";
+import { suggestMesh } from "./mesh.js";
 
 const fileInput = document.getElementById("file-input");
 const removeBgCheckbox = document.getElementById("remove-bg");
@@ -19,11 +20,17 @@ const controls = [
   "edge-erode",
   "min-speck",
   "shadow-bias",
+  "dpi",
 ].map((id) => document.getElementById(id));
 const invertCheckbox = document.getElementById("invert");
 const bgTuning = document.getElementById("bg-tuning");
-const modeSelect = document.getElementById("mode");
+const shapeSelect = document.getElementById("shape");
+const ditherSelect = document.getElementById("dither");
 const halftoneControls = document.getElementById("halftone-controls");
+const meshLpiEl = document.getElementById("mesh-lpi");
+const meshCountEl = document.getElementById("mesh-count");
+const meshNoteEl = document.getElementById("mesh-note");
+const meshInfoEl = document.getElementById("mesh-info");
 
 let sourceCanvas = null; // original (or bg-removed) image, drawn to a canvas
 let resultCanvas = null;
@@ -31,7 +38,8 @@ let currentFile = null;
 
 function currentOpts() {
   return {
-    mode: modeSelect.value,
+    shape: shapeSelect.value,
+    dither: ditherSelect.value,
     cell: Number(document.getElementById("cell").value),
     angle: Number(document.getElementById("angle").value),
     contrast: Number(document.getElementById("contrast").value),
@@ -57,6 +65,18 @@ function syncLabels() {
   document.getElementById("blackpoint-val").textContent = document.getElementById("blackpoint").value;
   document.getElementById("min-speck-val").textContent = document.getElementById("min-speck").value;
   document.getElementById("shadow-bias-val").textContent = document.getElementById("shadow-bias").value;
+  document.getElementById("dpi-val").textContent = document.getElementById("dpi").value;
+}
+
+function syncMeshInfo() {
+  const dpi = Number(document.getElementById("dpi").value);
+  const cell = Number(document.getElementById("cell").value);
+  const { lpi, mesh, note, warn } = suggestMesh(Math.round(dpi / cell));
+  meshLpiEl.textContent = lpi;
+  meshCountEl.textContent = mesh;
+  meshNoteEl.textContent = note;
+  meshInfoEl.classList.toggle("bg-warning/20", warn);
+  meshInfoEl.classList.toggle("bg-base-200", !warn);
 }
 
 function rerender() {
@@ -110,6 +130,7 @@ fileInput.addEventListener("change", (e) => {
 
 controls.forEach((el) => el.addEventListener("input", () => {
   syncLabels();
+  syncMeshInfo();
   rerender();
 }));
 invertCheckbox.addEventListener("change", rerender);
@@ -117,10 +138,11 @@ removeBgCheckbox.addEventListener("change", () => {
   bgTuning.classList.toggle("hidden", !removeBgCheckbox.checked);
   if (currentFile) handleFile(currentFile);
 });
-modeSelect.addEventListener("change", () => {
-  halftoneControls.classList.toggle("hidden", modeSelect.value !== "halftone");
+shapeSelect.addEventListener("change", () => {
+  halftoneControls.classList.toggle("hidden", shapeSelect.value === "none");
   rerender();
 });
+ditherSelect.addEventListener("change", rerender);
 
 downloadBtn.addEventListener("click", () => {
   if (!resultCanvas) return;
@@ -131,3 +153,4 @@ downloadBtn.addEventListener("click", () => {
 });
 
 syncLabels();
+syncMeshInfo();
